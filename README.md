@@ -137,6 +137,32 @@ See `docs/BITSTREAM.md` for the binary format.
 
 [Raw Y commands and version-2 design](docs/LUMINANCE.md) · [First 100 Foreman frames, results](experiments/Final-Report.md#instructor-iteration-0-comparison)
 
+## Benchmarks
+
+`en424 benchmark` mirrors `bvc benchmark`: intra-only anchor vs hybrid at Q steps
+48 32 20 12 8, mean per-frame PSNR, BD-rate and BD-PSNR, RD plot in
+`output/en424_bd_rd_curve.png`. Every stream is decoded and checked against the encoder.
+
+```powershell
+python -m en424 benchmark input/foreman_qcif.y --frames 30
+```
+
+`benchmarking/compare_all.py` runs every codec (`bvc-intra`, `bvc-hybrid`, `en424-intra`,
+`en424-hybrid`, FFmpeg `ffmpeg-x264` / `ffmpeg-x265` / `ffmpeg-mjpeg` when `ffmpeg` is on
+PATH, plus the instructor's iteration-0 points when exactly 100 QCIF frames are used)
+on the same frames, block size and search range. FFmpeg codecs are swept with
+`--x264-qps`, `--x265-qps`, `--mjpeg-q` and `--ffmpeg-preset`; their rate is the raw
+elementary stream. It prints BD vs an anchor
+(default `bvc-intra`) and a pairwise BD-rate matrix, and writes CSV, JSON and one RD
+plot to `output/compare_all/`.
+
+```powershell
+python -m benchmarking.compare_all input/foreman_qcif.y --frames 30
+python -m benchmarking.compare_all input/foreman_qcif.y --frames 100 --anchor instructor
+python -m benchmarking.compare_all input/foreman_qcif.y --frames 30 --no-ffmpeg   # course codecs only
+python -m benchmarking.compare_all input/foreman_qcif.y --codecs bvc-hybrid en424-hybrid --anchor bvc-hybrid
+```
+
 ## bvc: block-based hybrid video coder
 
 `bvc/` is a self-contained package that does not use `en424`. It implements the

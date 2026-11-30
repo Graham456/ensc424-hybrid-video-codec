@@ -8,6 +8,7 @@ import numpy as np
 from .codec import Config, encode, decode, quality_step
 from .media import load, save, demo_frames
 from .metrics import measure, bd_rate
+from . import benchmark
 
 
 def write_bytes(path, data):
@@ -16,7 +17,7 @@ def write_bytes(path, data):
     path.write_bytes(data)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description='ENSC 424 educational video codec')
     subs = parser.add_subparsers(dest='command', required=True)
     demo = subs.add_parser('demo', help='Generate a deterministic grayscale clip')
@@ -24,6 +25,8 @@ def main():
     enc = subs.add_parser('encode', help='Encode raw Y, NPY, PNG directory, or video')
     dec = subs.add_parser('decode', help='Decode E424 to raw Y, NPY or PNG directory')
     evaluate = subs.add_parser('evaluate', help='Compare intra and hybrid across quantizers')
+    bench = subs.add_parser('benchmark', help='BD-rate/BD-PSNR of hybrid vs intra, with RD plot (like bvc)')
+    benchmark.add_arguments(bench)
     for sub in (enc, evaluate):
         sub.add_argument('input')
         sub.add_argument('output')
@@ -44,12 +47,18 @@ def main():
     evaluate.add_argument('--qsteps', type=int, nargs='+', default=[8, 16, 32, 64])
     dec.add_argument('input')
     dec.add_argument('output')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         if args.command == 'demo':
             save(args.output, demo_frames())
             print('Created ' + args.output)
             return
+        if args.command == 'benchmark':
+            result = benchmark.run_benchmark(args)
+            if argv is None:
+                print(json.dumps(dict(frames=result['frames'], bd_rate_percent=result['bd_rate_percent'],
+                                      bd_psnr_db=result['bd_psnr_db']), indent=2))
+            return result
         if args.command == 'decode':
             frames, meta = decode(Path(args.input).read_bytes())
             save(args.output, frames)
